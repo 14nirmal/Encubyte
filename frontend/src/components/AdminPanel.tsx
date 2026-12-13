@@ -98,8 +98,38 @@ export function AdminPanel({
     }
   }
 
+  const totalOpenSeats = events.reduce((sum, ev) => sum + ev.seatsAvailable, 0);
+  const soldOutCount = events.filter((ev) => ev.seatsAvailable <= 0).length;
+
   return (
     <div className="space-y-8">
+      <section className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Total Events
+          </p>
+          <p data-testid="kpi-total-events" className="mt-2 text-3xl font-bold text-slate-900">
+            {events.length}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Open Seats
+          </p>
+          <p data-testid="kpi-open-seats" className="mt-2 text-3xl font-bold text-indigo-600">
+            {totalOpenSeats}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Sold Out
+          </p>
+          <p data-testid="kpi-sold-out" className="mt-2 text-3xl font-bold text-rose-600">
+            {soldOutCount}
+          </p>
+        </div>
+      </section>
+
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">

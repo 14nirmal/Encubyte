@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Calendar, MapPin, Ticket, XCircle } from 'lucide-react';
+import { Calendar, MapPin, QrCode, Ticket, XCircle } from 'lucide-react';
 import { BookingItem } from '../types';
 import { formatCurrency, formatDateTime, hasEventStarted } from '../utils/format';
+import { TicketPassModal } from './TicketPassModal';
 
 interface MyBookingsPageProps {
   bookings: BookingItem[];
@@ -11,6 +12,7 @@ interface MyBookingsPageProps {
 
 export function MyBookingsPage({ bookings, loading, onCancel }: MyBookingsPageProps) {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [passBooking, setPassBooking] = useState<BookingItem | null>(null);
 
   async function handleCancel(bookingId: string) {
     setCancellingId(bookingId);
@@ -96,21 +98,37 @@ export function MyBookingsPage({ bookings, loading, onCancel }: MyBookingsPagePr
                 </p>
               </div>
 
-              {canCancel && (
-                <button
-                  type="button"
-                  disabled={cancellingId === booking.id}
-                  onClick={() => handleCancel(booking.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
-                >
-                  <XCircle className="h-4 w-4" />
-                  {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
-                </button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {booking.status === 'confirmed' && (
+                  <button
+                    type="button"
+                    onClick={() => setPassBooking(booking)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                  >
+                    <QrCode className="h-4 w-4" />
+                    View Pass
+                  </button>
+                )}
+                {canCancel && (
+                  <button
+                    type="button"
+                    disabled={cancellingId === booking.id}
+                    onClick={() => handleCancel(booking.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         );
       })}
+
+      {passBooking && (
+        <TicketPassModal booking={passBooking} onClose={() => setPassBooking(null)} />
+      )}
     </div>
   );
 }
