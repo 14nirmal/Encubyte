@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { addSeats, bookTickets } from '../controllers/booking.controller';
 import {
   createEvent,
   deleteEvent,
@@ -17,5 +18,7 @@ eventRouter.get('/search', searchEvents);
 eventRouter.post('/', requireAdmin, createEvent);
 eventRouter.put('/:id', requireAdmin, updateEvent);
 eventRouter.delete('/:id', requireAdmin, deleteEvent);
+eventRouter.post('/:id/book', bookTickets);
+eventRouter.post('/:id/add-seats', requireAdmin, addSeats);
 
 export { eventRouter };
