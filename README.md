@@ -1,3 +1,154 @@
-# Event Ticket Booking System (TDD Kata)
+# TicketCraft — Event Ticket Booking System (TDD Kata)
 
-A full-stack Event Ticket Booking System built with strict Test-Driven Development (Red-Green-Refactor), Clean Architecture (SOLID), Node.js/TypeScript/Express, Prisma + SQLite, and React + Tailwind CSS.
+A full-stack Event Ticket Booking System built with **strict Test-Driven Development (Red-Green-Refactor)**, **Clean Architecture (SOLID)**, and **AI-augmented software craftsmanship**.
+
+---
+
+## Key Features & Business Rules
+
+### Backend REST API (Node.js, TypeScript, Express, Prisma + SQLite)
+- **Token-Based Authentication (JWT + bcrypt):**
+  - `POST /api/auth/register` — Registers standard `USER` accounts (ignores client-supplied roles to prevent privilege escalation) with hashed passwords.
+  - `POST /api/auth/login` — Authenticates credentials and issues a signed JWT.
+  - `GET /api/auth/me` — Returns the authenticated user's profile.
+- **Events Management (Protected):**
+  - `POST /api/events` *(Admin only)* — Creates a new event with unique `eventCode` enforcement (`409 Conflict` on duplicates).
+  - `GET /api/events` — Lists all upcoming events chronologically (`dateTime > now`).
+  - `GET /api/events/search` — Filters upcoming events by `name`, `venue`, `category`, date range (`startDate`, `endDate`), and price range (`minPrice`, `maxPrice`).
+  - `PUT /api/events/:id` *(Admin only)* — Updates event details while protecting `eventCode` uniqueness across events.
+  - `DELETE /api/events/:id` *(Admin only)* — Deletes an event.
+- **Bookings & Seat Inventory (Protected):**
+  - `POST /api/events/:id/book` — Books `{ "tickets": N }` inside an atomic database transaction:
+    - Enforces whole-number ticket count (`>= 1`) and sufficient `seatsAvailable`.
+    - Rejects past/already-started events without mutating seat inventory.
+    - Uses conditional atomic seat decrement to prevent overselling under concurrent requests.
+    - Snapshots `totalPrice = ticketPrice * tickets` at booking time, records `bookedAt`, and sets `status = "confirmed"`.
+  - `POST /api/events/:id/add-seats` *(Admin only)* — Replenishes `{ "seats": N }` on an event.
+  - `GET /api/bookings/me` — Lists the logged-in user's bookings with event metadata.
+  - `POST /api/bookings/:id/cancel` — Cancels a booking inside an atomic transaction:
+    - Allowed only for the booking owner (`403` otherwise) and only before the event starts.
+    - Marks `status = "cancelled"` and restores booked tickets back to `seatsAvailable`.
+    - Prevents double-cancellation (`400` on repeat attempts).
+
+### Frontend SPA (React, TypeScript, Vite, Tailwind CSS)
+- **Sign In / Create Account** forms with quick demo credential fillers.
+- **Upcoming Events Dashboard** with multi-criteria search & filter bar (`name`, `venue`, `category`, date range, price range).
+- **Interactive Booking Modal** with live total price calculation and automatic **disabled button states** when an event is sold out or already started.
+- **My Bookings** view with status badges and owner cancellation controls restricted to confirmed upcoming events.
+- **Admin Studio** (visible only to `ADMIN` users) for creating, editing, deleting events, and adding seats.
+
+---
+
+## Architecture
+
+The backend follows a layered, SOLID-aligned separation of concerns:
+
+```text
+backend/
+├── prisma/schema.prisma       # Persistent SQLite schema (User, Event, Booking)
+├── src/
+│   ├── config/env.ts          # Environment configuration
+│   ├── db/                    # Prisma client singleton & idempotent seed script
+│   ├── errors/AppError.ts     # Domain error abstraction with HTTP status codes
+│   ├── middleware/            # JWT authentication, Admin role guard, global errorHandler
+│   ├── routes/                # Express route definitions
+│   ├── controllers/           # Zod request validation & HTTP response mapping
+│   ├── services/              # Business logic & Prisma transactions
+│   ├── utils/                 # asyncHandler & shared Zod validators
+│   ├── app.ts                 # Express application wiring
+│   └── server.ts              # HTTP entrypoint
+└── tests/                     # Vitest + Supertest integration & concurrency tests
+```
+
+---
+
+## Local Setup & Running Instructions
+
+### Prerequisites
+- **Node.js** v20+ (tested on Node v24.14.1)
+- **npm** v10+
+
+### 1. Backend Setup
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npx prisma generate
+npx prisma db push
+npm run db:seed
+npm run dev
+```
+
+The backend API will run at `http://localhost:4000`.
+
+#### Seeded Demo Accounts
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **User** | `craftsperson@ticketcraft.dev` | `User123!` |
+| **Admin** | `admin@ticketcraft.dev` | `Admin123!` |
+
+### 2. Frontend Setup
+
+In a separate terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The React SPA will run at `http://localhost:5173` (with `/api` automatically proxied to `http://localhost:4000`).
+
+---
+
+## Running Tests & Test Report
+
+### Backend Tests + V8 Coverage
+```bash
+cd backend
+npm run test:coverage
+```
+
+### Frontend Component Tests
+```bash
+cd frontend
+npm test
+```
+
+Full results and V8 coverage metrics are documented in [TEST_REPORT.md](./TEST_REPORT.md) (**30/30 backend tests passing at 94.39% statement coverage**, **5/5 frontend tests passing**).
+
+---
+
+## Screenshots
+
+### 1. Authentication (Login & Registration)
+![Login Page](./docs/screenshots/01-auth-login.png)
+
+### 2. Upcoming Events Dashboard & Search Filters
+![Events Dashboard](./docs/screenshots/02-events-dashboard.png)
+
+### 3. Ticket Reservation Modal
+![Booking Modal](./docs/screenshots/03-book-modal.png)
+
+### 4. My Bookings & Cancellation
+![My Bookings](./docs/screenshots/04-my-bookings.png)
+
+### 5. Admin Studio (Manage Events & Seats)
+![Admin Studio](./docs/screenshots/05-admin-studio.png)
+
+---
+
+## My AI Usage
+
+### AI Tools Used
+- **Antigravity (Gemini 4 Hydrogen)** — Used as an AI pair-programming assistant throughout planning, TDD implementation, refactoring, and documentation.
+
+### How I Used AI
+- **Architecture & Planning:** Collaborated with Antigravity to map the kata's business rules into a layered Express + Prisma + React architecture and break the work into Red-Green-Refactor slices.
+- **TDD Scaffolding & Implementation:** Used AI to draft initial project boilerplate, write failing Vitest/Supertest integration tests (`auth.test.ts`, `events.test.ts`, `bookings.test.ts`), and implement the service/controller layers to make tests green.
+- **Concurrency & Refactoring:** Leveraged AI to design atomic Prisma transactions (`updateMany` preconditions) preventing ticket overselling and double cancellations, and to extract shared helpers (`asyncHandler`, `positiveWholeNumber`, `findEventOrFail`).
+- **Frontend UI & Verification:** Used AI to build the responsive Tailwind CSS + React SPA (`AuthPage`, `EventCard`, `BookModal`, `MyBookingsPage`, `AdminPanel`), fix Vitest `hookTimeout` issues via `globalSetup`, and verify all rendered views via automated browser screenshots.
+
+### Reflection on Impact
+Using AI inside a strict **Red-Green-Refactor** workflow dramatically increased delivery speed without sacrificing correctness or design discipline. Writing tests first forced clear API contracts and edge-case thinking (decimal ticket counts, past events, historical price snapshotting, concurrent bookings, and double-cancel guards) before implementation. Every AI-generated change was verified against the automated test suite, TypeScript compiler, and live UI, and raw session logs are preserved in `prompts/`.
