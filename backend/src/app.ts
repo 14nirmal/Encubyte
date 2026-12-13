@@ -11,6 +11,15 @@ const app = express();
 app.use(cors({ origin: env.corsOrigin }));
 app.use(express.json());
 
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    name: 'TicketCraft — Event Ticket Booking System API',
+    status: 'ok',
+    health: '/api/health',
+    docs: 'Open the React frontend at http://localhost:5173',
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
