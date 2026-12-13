@@ -31,3 +31,4 @@ describe('API Documentation & Health Endpoints', () => {
     expect(res.text).toContain('/api/docs.json');
   });
 });
+

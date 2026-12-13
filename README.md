@@ -34,8 +34,12 @@ A full-stack Event Ticket Booking System built with **strict Test-Driven Develop
 - **Sign In / Create Account** forms with quick demo credential fillers.
 - **Upcoming Events Dashboard** with multi-criteria search & filter bar (`name`, `venue`, `category`, date range, price range).
 - **Interactive Booking Modal** with live total price calculation and automatic **disabled button states** when an event is sold out or already started.
-- **My Bookings** view with status badges and owner cancellation controls restricted to confirmed upcoming events.
-- **Admin Studio** (visible only to `ADMIN` users) for creating, editing, deleting events, and adding seats.
+- **My Bookings & Digital Ticket Pass** view with status badges, printable booking passes (`View Pass`), and owner cancellation controls restricted to confirmed upcoming events.
+- **Admin Studio** (visible only to `ADMIN` users) with inventory KPI summary cards (`Total Events`, `Open Seats`, `Sold Out`) and controls to create, edit, delete events, and add seats.
+
+### Developer Experience & CI
+- **Interactive OpenAPI / Swagger UI:** Available at `http://localhost:4000/api/docs` (raw schema at `/api/docs.json`).
+- **Automated CI Pipeline:** Configured in [.github/workflows/ci.yml](./.github/workflows/ci.yml) to verify backend builds, Vitest + V8 coverage, frontend component tests, and Vite production bundling on every push and pull request.
 
 ---
 
@@ -59,6 +63,37 @@ backend/
 │   └── server.ts              # HTTP entrypoint
 └── tests/                     # Vitest + Supertest integration & concurrency tests
 ```
+
+### Atomic Booking & Cancellation Flow
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant API as Express Controller
+    participant Service as BookingService
+    participant DB as SQLite via Prisma
+
+    User->>API: POST /api/events/:id/book { tickets }
+    API->>API: Verify JWT + Zod whole-number validation
+    API->>Service: bookTickets(userId, eventId, tickets)
+    Service->>DB: BEGIN TRANSACTION
+    Service->>DB: Fetch Event (check exists & dateTime > now)
+    Service->>DB: UPDATE Event SET seatsAvailable -= tickets WHERE id=:id AND seatsAvailable >= tickets
+    alt Insufficient seats
+        DB-->>Service: count = 0
+        Service-->>API: 400 Insufficient seats available
+    else Seats reserved
+        Service->>DB: INSERT Booking (totalPrice = ticketPrice * tickets, status = confirmed)
+        DB-->>Service: COMMIT & return Booking
+        Service-->>API: 201 Created
+    end
+```
+
+### Key Design Decisions
+1. **Concurrency-Safe Seat Reservations:** Instead of reading `seatsAvailable` and computing `seatsAvailable - tickets` in application memory, `BookingService.bookTickets` performs an atomic conditional `updateMany` (`seatsAvailable >= tickets`) inside a Prisma transaction. Concurrent requests for the last seats cannot oversell.
+2. **Immutable Historical Pricing:** `totalPrice` is calculated and persisted on the `Booking` record at purchase time, ensuring later admin price updates never retroactively change existing receipts.
+3. **Privilege-Escalation Guard:** Public `POST /api/auth/register` always assigns `role: "USER"` regardless of any `role` field in the request body.
+4. **Atomic Cancellation Guard:** `BookingService.cancelBooking` verifies ownership and event start time, then flips `status` from `confirmed` to `cancelled` using a conditional `updateMany` inside a transaction before incrementing seats—preventing duplicate seat restoration under concurrent cancel clicks.
 
 ---
 
@@ -116,7 +151,7 @@ cd frontend
 npm test
 ```
 
-Full results and V8 coverage metrics are documented in [TEST_REPORT.md](./TEST_REPORT.md) (**30/30 backend tests passing at 94.39% statement coverage**, **5/5 frontend tests passing**).
+Full results and V8 coverage metrics are documented in [TEST_REPORT.md](./TEST_REPORT.md) (**33/33 backend tests passing at 96.33% statement coverage**, **7/7 frontend tests passing**).
 
 ---
 

@@ -9,9 +9,9 @@
 
 | Layer | Runner | Test Files | Passed | Failed | Skipped |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Backend API & Services | Vitest + Supertest (SQLite test DB) | 3 | 30 | 0 | 0 |
-| Frontend React SPA | Vitest + React Testing Library | 1 | 5 | 0 | 0 |
-| **Total** | **Vitest** | **4** | **35** | **0** | **0** |
+| Backend API & Services | Vitest + Supertest (SQLite test DB) | 4 | 33 | 0 | 0 |
+| Frontend React SPA | Vitest + React Testing Library | 1 | 7 | 0 | 0 |
+| **Total** | **Vitest** | **5** | **40** | **0** | **0** |
 
 ---
 
@@ -23,21 +23,22 @@ Command run in `backend/`:
 npm run test:coverage
 ```
 
-- **Test Files:** `3 passed (3)` (`tests/auth.test.ts`, `tests/events.test.ts`, `tests/bookings.test.ts`)
-- **Tests:** `30 passed (30)`
-- **Total Duration:** `40.36s`
+- **Test Files:** `4 passed (4)` (`tests/auth.test.ts`, `tests/events.test.ts`, `tests/bookings.test.ts`, `tests/docs.test.ts`)
+- **Tests:** `33 passed (33)`
+- **Total Duration:** `34.17s`
 
 ### Coverage Summary (V8)
 
 | File | % Stmts | % Branch | % Funcs | % Lines |
 | :--- | :---: | :---: | :---: | :---: |
-| **All files** | **94.39** | **76.80** | **100.00** | **94.39** |
-| `src/app.ts` | 88.23 | 100.00 | 100.00 | 88.23 |
+| **All files** | **96.33** | **77.69** | **100.00** | **96.33** |
+| `src/app.ts` | 100.00 | 100.00 | 100.00 | 100.00 |
 | `src/config/env.ts` | 100.00 | 0.00 | 100.00 | 100.00 |
 | `src/controllers/auth.controller.ts` | 100.00 | 100.00 | 100.00 | 100.00 |
 | `src/controllers/booking.controller.ts` | 94.28 | 75.00 | 100.00 | 94.28 |
 | `src/controllers/event.controller.ts` | 100.00 | 100.00 | 100.00 | 100.00 |
 | `src/db/prisma.ts` | 100.00 | 100.00 | 100.00 | 100.00 |
+| `src/docs/openapi.ts` | 100.00 | 100.00 | 100.00 | 100.00 |
 | `src/errors/AppError.ts` | 100.00 | 100.00 | 100.00 | 100.00 |
 | `src/middleware/auth.ts` | 91.89 | 88.88 | 100.00 | 91.89 |
 | `src/middleware/errorHandler.ts` | 85.00 | 66.66 | 100.00 | 85.00 |
@@ -55,6 +56,7 @@ npm run test:coverage
 - **Auth (`tests/auth.test.ts` — 9 tests):** Registration with bcrypt password hashing, duplicate email rejection (`409`), validation errors (`400`), privilege-escalation prevention (`role: 'USER'` enforced), login JWT issuance & verification, invalid credentials rejection (`401`), missing/malformed token rejection (`401`), and `/api/auth/me` retrieval.
 - **Events (`tests/events.test.ts` — 10 tests):** Admin-only create/update/delete (`403` for non-Admin), unique `eventCode` enforcement on both create and update (`409`), negative price/seat rejection (`400`), upcoming-only chronological listing, and multi-criteria search (`name`, `venue`, `category`, `startDate`/`endDate`, `minPrice`/`maxPrice`).
 - **Bookings (`tests/bookings.test.ts` — 11 tests):** Ticket booking with seat decrement and historical `totalPrice` snapshotting, rejection of non-integer/zero/negative/excess ticket requests without altering seats, past-event booking rejection, concurrency race-condition protection (`201` + `400` with zero oversell), Admin-only `add-seats`, user-scoped `/api/bookings/me`, owner-only cancellation restoring seats, double-cancellation rejection, and post-start cancellation rejection.
+- **API Docs & Health (`tests/docs.test.ts` — 3 tests):** Root `GET /`, `GET /api/health`, OpenAPI 3.0.3 JSON schema at `GET /api/docs.json`, and Swagger UI HTML at `GET /api/docs`.
 
 ---
 
@@ -67,11 +69,12 @@ npm test
 ```
 
 - **Test Files:** `1 passed (1)` (`tests/App.test.tsx`)
-- **Tests:** `5 passed (5)`
-- **Total Duration:** `19.06s`
+- **Tests:** `7 passed (7)`
+- **Total Duration:** `110.31s` (`tests 602ms`)
 
 ### Verified Frontend Scenarios
 
 - **AuthPage:** Toggles cleanly between Sign In and Create Account registration views.
 - **EventCard:** Enables booking button for upcoming events with seats; disables booking button when `seatsAvailable === 0` (Sold Out) or when `dateTime` has passed (Event Started).
-- **MyBookingsPage:** Renders "Cancel Booking" button strictly for `confirmed` bookings whose event has not yet started (hiding it for `cancelled` or already-started events).
+- **MyBookingsPage & Digital Ticket Pass:** Renders "Cancel Booking" button strictly for `confirmed` upcoming bookings and opens the Digital Ticket Pass modal with booking reference when clicking "View Pass".
+- **AdminPanel KPIs:** Renders `Total Events`, `Open Seats`, and `Sold Out` inventory summary metrics accurately.
