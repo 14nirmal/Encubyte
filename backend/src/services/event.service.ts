@@ -37,12 +37,24 @@ export interface SearchEventsQuery {
  * Encapsulates business logic for event creation, querying, updating, and deletion.
  */
 export class EventService {
-  async create(input: CreateEventInput) {
-    const eventCode = input.eventCode.trim();
+  async findEventOrFail(id: string) {
+    const event = await prisma.event.findUnique({ where: { id } });
+    if (!event) {
+      throw new AppError('Event not found', 404);
+    }
+    return event;
+  }
+
+  private async ensureUniqueEventCode(eventCode: string, excludeEventId?: string) {
     const existing = await prisma.event.findUnique({ where: { eventCode } });
-    if (existing) {
+    if (existing && existing.id !== excludeEventId) {
       throw new AppError(`An event with event code "${eventCode}" already exists`, 409);
     }
+  }
+
+  async create(input: CreateEventInput) {
+    const eventCode = input.eventCode.trim();
+    await this.ensureUniqueEventCode(eventCode);
 
     return prisma.event.create({
       data: {
@@ -110,17 +122,11 @@ export class EventService {
   }
 
   async update(id: string, input: UpdateEventInput) {
-    const existing = await prisma.event.findUnique({ where: { id } });
-    if (!existing) {
-      throw new AppError('Event not found', 404);
-    }
+    await this.findEventOrFail(id);
 
     const nextCode = input.eventCode?.trim();
-    if (nextCode && nextCode !== existing.eventCode) {
-      const collision = await prisma.event.findUnique({ where: { eventCode: nextCode } });
-      if (collision) {
-        throw new AppError(`An event with event code "${nextCode}" already exists`, 409);
-      }
+    if (nextCode) {
+      await this.ensureUniqueEventCode(nextCode, id);
     }
 
     return prisma.event.update({
@@ -138,11 +144,7 @@ export class EventService {
   }
 
   async remove(id: string) {
-    const existing = await prisma.event.findUnique({ where: { id } });
-    if (!existing) {
-      throw new AppError('Event not found', 404);
-    }
-
+    await this.findEventOrFail(id);
     await prisma.event.delete({ where: { id } });
   }
 }
