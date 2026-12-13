@@ -1,7 +1,8 @@
-import { NextFunction, Response } from 'express';
+import { Response } from 'express';
 import { z } from 'zod';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { authService } from '../services/auth.service';
+import { asyncHandler } from '../utils/asyncHandler';
 
 const registerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
@@ -14,43 +15,19 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-export async function register(
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  try {
-    const payload = registerSchema.parse(req.body);
-    const result = await authService.register(payload);
-    res.status(201).json(result);
-  } catch (err) {
-    next(err);
-  }
-}
+export const register = asyncHandler<AuthenticatedRequest>(async (req, res: Response) => {
+  const payload = registerSchema.parse(req.body);
+  const result = await authService.register(payload);
+  res.status(201).json(result);
+});
 
-export async function login(
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  try {
-    const payload = loginSchema.parse(req.body);
-    const result = await authService.login(payload);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-}
+export const login = asyncHandler<AuthenticatedRequest>(async (req, res: Response) => {
+  const payload = loginSchema.parse(req.body);
+  const result = await authService.login(payload);
+  res.status(200).json(result);
+});
 
-export async function getMe(
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  try {
-    const user = await authService.getProfile(req.user!.userId);
-    res.status(200).json({ user });
-  } catch (err) {
-    next(err);
-  }
-}
+export const getMe = asyncHandler<AuthenticatedRequest>(async (req, res: Response) => {
+  const user = await authService.getProfile(req.user!.userId);
+  res.status(200).json({ user });
+});
