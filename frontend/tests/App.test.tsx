@@ -18,7 +18,7 @@ describe('Frontend Component Tests', () => {
 
       expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(screen.getByRole('tab', { name: /create account/i }));
       expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /register/i })).toBeInTheDocument();
     });
